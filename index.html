@@ -20,6 +20,8 @@ h1{margin:0;font-size:28px}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--card);color:var(--ink)}
 button.go{background:var(--acc);color:#fff;font-size:18px}
 label{color:var(--mut)}
+input[type=time]{font:inherit;padding:7px;border-radius:8px;border:1px solid #ffffff33;background:var(--card);color:var(--ink)}
+li.sec{background:none!important;border:0!important;color:var(--acc2);font-weight:700;padding-top:14px;cursor:default}
 input[type=number]{font:inherit;width:70px;padding:8px;border-radius:8px;border:1px solid #ffffff33;background:var(--card);color:var(--ink)}
 ol{margin:0;padding:0 20px 40px;list-style:none;display:grid;gap:4px}
 li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--card);cursor:pointer}
@@ -38,6 +40,8 @@ li small{color:var(--mut)}
 <button id="pause">⏸ השהה</button>
 <button id="next">⏭ מעבר עכשיו לשיר הבא</button>
 <label>אורך מעבר (שניות) <input type="number" id="fade" value="6" min="1" max="20"></label>
+<label>שעת התחלה <input type="time" id="t0" value="21:00"></label>
+<span id="tot" style="color:var(--mut)"></span>
 </div>
 <div id="log"></div>
 <ol id="list"></ol>
@@ -45,25 +49,121 @@ li small{color:var(--mut)}
 <script>
 // s = start, e = end ("" = until the end of the song). Times as m:ss
 const SONGS=[
-{t:"Don't Speak",a:"No Doubt",id:"CkhmpC5SVmU",s:"0:00",e:"1:30"},
-{t:"All That She Wants",a:"Ace of Base",id:"HZhCoprSJ3E",s:"0:00",e:"1:20"},
-{t:"Return of the Mack",a:"Mark Morrison",id:"sbOk0unnlbw",s:"0:00",e:"2:30"}
+{"t": "Don't Speak", "a": "No Doubt", "id": "1leInEAlbjY", "s": "0:00", "e": "1:30", "L": "4:23", "p": "חימום", "est": true},
+{"t": "All That She Wants", "a": "Ace of Base", "id": "EtANyiUFWMc", "s": "0:00", "e": "1:20", "L": "3:31", "p": "חימום", "est": true},
+{"t": "Return of the Mack", "a": "Mark Morrison", "id": "sbOk0unnlbw", "s": "0:00", "e": "2:30", "L": "3:33", "p": "חימום", "est": true},
+{"t": "חלום של כל גבר", "a": "סאבלימינל", "id": "nW32dS92mFU", "s": "0:15", "e": "2:30", "L": "3:51", "p": "חימום", "est": true},
+{"t": "The Ketchup Song (Aserejé)", "a": "Las Ketchup", "id": "arZZw8NyPq8", "s": "0:00", "e": "1:25", "L": "3:33", "p": "חימום", "est": true},
+{"t": "אשליות", "a": "נסים סרוסי", "id": "LYqXs-UrRJ4", "s": "0:00", "e": "1:40", "L": "4:13", "p": "חימום", "est": true},
+{"t": "Maria Maria", "a": "Santana", "id": "nPLV7lGbmT4", "s": "0:00", "e": "2:45", "L": "4:21", "p": "חימום", "est": true},
+{"t": "הזמנה לחתונה", "a": "אורי בנאי", "id": "JE5Z5ZeWw0s", "s": "0:21", "e": "3:05", "L": "4:07", "p": "חימום", "est": false},
+{"t": "Killing Me Softly", "a": "Fugees", "id": "IXl0nMLIUsU", "s": "0:00", "e": "4:24", "L": "4:58", "p": "חימום", "est": false},
+{"t": "עד המדבר", "a": "גיל ויין, טליסמאן, עומרי סבח", "id": "7unSOyOl8Bs", "s": "0:06", "e": "1:21", "L": "3:24", "p": "חימום", "est": false},
+{"t": "Crazy In Love", "a": "Beyoncé", "id": "ViwtNLUqkMY", "s": "0:00", "e": "3:29", "L": "3:56", "p": "חימום", "est": false},
+{"t": "MMMBop", "a": "Hanson", "id": "zzTWT7B8DJc", "s": "0:00", "e": "1:59", "L": "4:28", "p": "חימום", "est": false},
+{"t": "נשבע לך לא בוגד", "a": "דורון מירן", "id": "jLOWQ1yvMKM", "s": "0:08", "e": "1:42", "L": "3:32", "p": "חימום", "est": false},
+{"t": "To the Moon & Back", "a": "Savage Garden", "id": "c2gfyYQZzgI", "s": "0:13", "e": "4:20", "L": "5:41", "p": "חימום", "est": false},
+{"t": "Turn Me On", "a": "Kevin Lyttle", "id": "gnvts9FltPo", "s": "0:00", "e": "2:29", "L": "3:12", "p": "חימום", "est": false},
+{"t": "עוד יהיה לי 2012", "a": "מרגלית צנעני", "id": "qBx7TT6ShXY", "s": "0:00", "e": "2:23", "L": "3:28", "p": "חימום", "est": false},
+{"t": "I Wanna Dance with Somebody", "a": "Whitney Houston", "id": "id2-K3daNRQ", "s": "0:00", "e": "3:44", "L": "4:52", "p": "חימום", "est": false},
+{"t": "Uptown Funk", "a": "Mark Ronson, Bruno Mars", "id": "WHK7twFiTv8", "s": "0:00", "e": "2:47", "L": "4:29", "p": "חימום", "est": false},
+{"t": "כולם רוקדים עכשיו", "a": "היי פייב", "id": "NbPSg7W6g1E", "s": "0:00", "e": "2:35", "L": "3:55", "p": "חימום", "est": false},
+{"t": "Gangsta's Paradise", "a": "Coolio", "id": "-5qqrMu_AZc", "s": "0:00", "e": "3:47", "L": "4:00", "p": "חימום", "est": false},
+{"t": "I'm So Excited", "a": "The Pointer Sisters", "id": "LHTXwWXhz1o", "s": "0:00", "e": "2:57", "L": "3:50", "p": "חימום", "est": false},
+{"t": "Ready or Not", "a": "Fugees", "id": "PWOa_eeKzO0", "s": "0:00", "e": "2:41", "L": "3:46", "p": "חימום", "est": false},
+{"t": "לגור איתו", "a": "ריקי גל", "id": "LsAqdXfI3A4", "s": "0:00", "e": "2:30", "L": "4:59", "p": "חימום", "est": false},
+{"t": "I Will Survive", "a": "Gloria Gaynor", "id": "RUQRsw3C-vg", "s": "0:00", "e": "3:15", "L": "4:56", "p": "שיא", "est": false},
+{"t": "ילדה סוכר", "a": "מוקי", "id": "VOyytHJwA9M", "s": "0:00", "e": "2:15", "L": "2:46", "p": "שיא", "est": false},
+{"t": "It's My Life", "a": "Bon Jovi", "id": "BxQ2SnTdKWw", "s": "0:00", "e": "3:10", "L": "3:44", "p": "שיא", "est": false},
+{"t": "חייב למות עליי", "a": "חמסה", "id": "BEAj9R_IBAI", "s": "0:00", "e": "", "L": "3:20", "p": "שיא", "est": false},
+{"t": "Like a Prayer", "a": "Madonna", "id": "79fzeNUqQbQ", "s": "0:07", "e": "4:00", "L": "5:40", "p": "שיא", "est": false},
+{"t": "זודיאק", "a": "ירון חדד", "id": "2U_kl46iUZU", "s": "0:00", "e": "", "L": "3:16", "p": "שיא", "est": false},
+{"t": "Wannabe", "a": "Spice Girls", "id": "WEQveK3_o6s", "s": "0:04", "e": "2:49", "L": "2:56", "p": "שיא", "est": false},
+{"t": "רונה", "a": "סמיר שוקרי", "id": "NC0MRXWNtsI", "s": "0:00", "e": "", "L": "4:27", "p": "שיא", "est": false},
+{"t": "Lady Marmalade", "a": "Christina Aguilera, Lil' Kim, Mya, Pink", "id": "FSYQSW0rcyg", "s": "0:00", "e": "3:20", "L": "4:24", "p": "שיא", "est": false},
+{"t": "ב.מ.וו. שחורה", "a": "אתניקס", "id": "DQ-8EkYH9qU", "s": "0:00", "e": "", "L": "3:30", "p": "שיא", "est": false},
+{"t": "Everybody (Backstreet's Back)", "a": "Backstreet Boys", "id": "eV7qXmqYs9E", "s": "0:00", "e": "", "L": "3:45", "p": "שיא", "est": false},
+{"t": "הפינאלי", "a": "סאבלימינל", "id": "o5TU1nnbF_o", "s": "0:00", "e": "3:16", "L": "4:08", "p": "שיא", "est": false},
+{"t": "Macarena", "a": "Los Del Rio", "id": "zWaymcVmJ-A", "s": "0:00", "e": "2:14", "L": "3:42", "p": "שיא", "est": false},
+{"t": "תתקעו בחצוצרה", "a": "שבק ס'", "id": "1B45xJijyxI", "s": "0:00", "e": "", "L": "4:17", "p": "שיא", "est": false},
+{"t": "Hips Don't Lie", "a": "Shakira", "id": "DUT5rEU6pqM", "s": "0:00", "e": "2:24", "L": "3:40", "p": "שיא", "est": false},
+{"t": "בסבוסה", "a": "שריף", "id": "K3X2BhiyDpY", "s": "0:00", "e": "", "L": "4:47", "p": "שיא", "est": false},
+{"t": "...Baby One More Time", "a": "Britney Spears", "id": "nhz4yTu29Aw", "s": "0:00", "e": "", "L": "3:31", "p": "שיא", "est": false},
+{"t": "ריקדי", "a": "ישי לוי", "id": "k0OaI5NT9sI", "s": "0:00", "e": "3:15", "L": "5:14", "p": "שיא", "est": false},
+{"t": "Can't Fight The Moonlight", "a": "LeAnn Rimes", "id": "siOw7FwOv_Y", "s": "0:00", "e": "3:03", "L": "3:35", "p": "שיא", "est": false},
+{"t": "בלבלי אותו", "a": "קובי פרץ", "id": "oyVx7paK04E", "s": "0:00", "e": "2:58", "L": "4:23", "p": "שיא", "est": false},
+{"t": "La Isla Bonita", "a": "Madonna", "id": "zpzdgmqIHOQ", "s": "0:02", "e": "2:59", "L": "4:02", "p": "שיא", "est": false},
+{"t": "בטיילת", "a": "רינת בר", "id": "ZR1GO_qRjeM", "s": "0:14", "e": "3:16", "L": "3:25", "p": "שיא", "est": false},
+{"t": "You're The One That I Want", "a": "John Travolta & Olivia Newton-John", "id": "e__Pp4FxsjU", "s": "0:00", "e": "2:23", "L": "2:49", "p": "שיא", "est": false},
+{"t": "התקווה", "a": "סאבלימינל", "id": "d58Mu8Hp44o", "s": "0:00", "e": "3:52", "L": "3:55", "p": "שיא", "est": false},
+{"t": "Girls Just Want to Have Fun", "a": "Cyndi Lauper", "id": "9fiRtYcjhJ4", "s": "0:00", "e": "2:39", "L": "3:58", "p": "שיא", "est": false},
+{"t": "מחרוזת: לעולם לא נפרד", "a": "אבי סינואני", "id": "WyihuegBH2E", "s": "0:00", "e": "", "L": "9:57", "p": "שיא", "est": false},
+{"t": "In the End", "a": "Linkin Park", "id": "gB9P0kpc1O4", "s": "0:00", "e": "3:05", "L": "3:36", "p": "שיא", "est": false},
+{"t": "טורו", "a": "סאבלימינל", "id": "QZiUtAuoCiQ", "s": "0:00", "e": "3:10", "L": "4:12", "p": "שיא", "est": false},
+{"t": "Finally", "a": "CeCe Peniston", "id": "AJkJoSgCf18", "s": "0:00", "e": "2:48", "L": "4:05", "p": "שיא", "est": false},
+{"t": "הלב", "a": "מאיה בוסקילה", "id": "4hnJ3hd7iRc", "s": "0:00", "e": "3:04", "L": "3:13", "p": "שיא", "est": false},
+{"t": "Gonna Make You Sweat", "a": "C+C Music Factory", "id": "1KgDoF1VLxk", "s": "1:46", "e": "", "L": "4:04", "p": "שיא", "est": false},
+{"t": "Ella Elle L'a", "a": "Kate Ryan", "id": "zNDCNXvuXwk", "s": "0:00", "e": "", "L": "3:04", "p": "שיא", "est": false},
+{"t": "שיר הטרטע", "a": "Comedy Store, אתניקס", "id": "TuQhdDP5U8E", "s": "0:00", "e": "2:50", "L": "3:08", "p": "שיא", "est": false},
+{"t": "Freed From Desire", "a": "Gala", "id": "Qvu033SBMYU", "s": "0:00", "e": "2:29", "L": "3:33", "p": "שיא", "est": false},
+{"t": "ברבאבא", "a": "ציפי שביט", "id": "vzp36RucrEc", "s": "0:00", "e": "2:05", "L": "3:28", "p": "שיא", "est": false},
+{"t": "Barbie Girl", "a": "Aqua", "id": "zRspR_Mni-Y", "s": "0:00", "e": "3:12", "L": "3:17", "p": "שיא", "est": false},
+{"t": "מאוהב בגשם", "a": "עופר לוי", "id": "b_nlGQR1es8", "s": "0:10", "e": "4:09", "L": "7:07", "p": "שיא", "est": false},
+{"t": "Bailando", "a": "Paradisio", "id": "oBIpw5Ni2WM", "s": "0:00", "e": "2:10", "L": "3:49", "p": "שיא", "est": false},
+{"t": "מכה אפורה", "a": "מוניקה סקס", "id": "7ezGHUuiD5o", "s": "0:00", "e": "3:18", "L": "3:43", "p": "שיא", "est": false},
+{"t": "Be My Lover", "a": "La Bouche", "id": "P3MtiifXp9k", "s": "0:00", "e": "2:57", "L": "4:01", "p": "שיא", "est": false},
+{"t": "לעוף", "a": "הראל סקעת", "id": "lvvGxsR93F0", "s": "0:00", "e": "3:24", "L": "3:44", "p": "שיא", "est": false},
+{"t": "Fame", "a": "Irene Cara", "id": "8m3VhTciVAA", "s": "0:00", "e": "4:26", "L": "5:16", "p": "שיא", "est": false},
+{"t": "רכבת לילה לקהיר", "a": "משינה", "id": "0y0gaLiyiak", "s": "0:00", "e": "", "L": "3:39", "p": "שיא", "est": false},
+{"t": "(I've Had) The Time Of My Life", "a": "Bill Medley & Jennifer Warnes", "id": "o3NndBTqC3Y", "s": "0:00", "e": "4:44", "L": "4:50", "p": "שיא", "est": false},
+{"t": "Becoming Insane", "a": "Infected Mushroom", "id": "wVwQYSVNJVM", "s": "0:00", "e": "", "L": "7:20", "p": "אחרי חצות", "est": false},
+{"t": "Voyage", "a": "Yahel, Eyal Barkan", "id": "L_l0sHirXwo", "s": "0:00", "e": "", "L": "4:29", "p": "אחרי חצות", "est": false},
+{"t": "פרח השכונות", "a": "טיפקס", "id": "oGBN7ykzlAM", "s": "0:00", "e": "", "L": "4:36", "p": "אחרי חצות", "est": false},
+{"t": "Children", "a": "Robert Miles", "id": "DvyCbevQbtI", "s": "0:00", "e": "2:40", "L": "4:03", "p": "אחרי חצות", "est": false},
+{"t": "Sandstorm", "a": "Darude", "id": "A6OhRpVlFKo", "s": "0:00", "e": "1:27", "L": "3:45", "p": "אחרי חצות", "est": false},
+{"t": "Everytime We Touch", "a": "Cascada", "id": "84sHTvn6xf8", "s": "0:00", "e": "", "L": "3:17", "p": "אחרי חצות", "est": false},
+{"t": "The Rhythm Of The Night", "a": "Corona", "id": "ZniVTr2trGY", "s": "0:00", "e": "1:23", "L": "4:24", "p": "אחרי חצות", "est": false},
+{"t": "ילדונת", "a": "ליאור נרקיס", "id": "RQLbfZ_jkvs", "s": "0:00", "e": "", "L": "4:23", "p": "אחרי חצות", "est": false},
+{"t": "Scatman", "a": "Scatman John", "id": "-90mgR8gp-k", "s": "0:00", "e": "1:47", "L": "3:35", "p": "אחרי חצות", "est": false},
+{"t": "Sing Hallelujah!", "a": "Dr. Alban", "id": "CWCycC0P5AM", "s": "0:00", "e": "2:30", "L": "4:00", "p": "אחרי חצות", "est": false},
+{"t": "אין מקום אחר", "a": "משינה", "id": "3i6J5RJZBLc", "s": "0:00", "e": "2:27", "L": "3:48", "p": "אחרי חצות", "est": false},
+{"t": "Cotton Eye Joe", "a": "Rednex", "id": "qh2D_4mTb1g", "s": "0:00", "e": "2:15", "L": "3:14", "p": "אחרי חצות", "est": false},
+{"t": "Pump Up The Jam", "a": "Technotronic", "id": "HR6yMaC15NM", "s": "0:00", "e": "2:03", "L": "5:20", "p": "אחרי חצות", "est": false},
+{"t": "Touch Me", "a": "Rui Da Silva", "id": "MqOkz6HfFNQ", "s": "0:00", "e": "", "L": "8:35", "p": "אחרי חצות", "est": false},
+{"t": "Yes! (HQ2 Edit)", "a": "Amber", "id": "feVo7zBQOn0", "s": "0:00", "e": "", "L": "3:37", "p": "אחרי חצות", "est": false},
+{"t": "Rhythm Is a Dancer", "a": "SNAP!", "id": "nCKNu1BBJZ4", "s": "0:00", "e": "3:04", "L": "3:45", "p": "אחרי חצות", "est": false},
+{"t": "It's My Life", "a": "Dr. Alban", "id": "g7Bwn4_pXEw", "s": "0:00", "e": "1:59", "L": "3:59", "p": "אחרי חצות", "est": false},
+{"t": "What Is Love", "a": "Haddaway", "id": "zGG4kWoN8Zc", "s": "0:00", "e": "2:27", "L": "4:30", "p": "אחרי חצות", "est": false},
+{"t": "Sweet Dreams (Are Made of This)", "a": "Eurythmics", "id": "qLfqA2igdUI", "s": "0:00", "e": "3:00", "L": "3:36", "p": "אחרי חצות", "est": false},
+{"t": "Where Do You Go", "a": "No Mercy", "id": "GR0Dd-WB2V4", "s": "0:00", "e": "", "L": "4:32", "p": "אחרי חצות", "est": false},
+{"t": "Freestyler", "a": "Bomfunk MC's", "id": "JhMar_ADi_A", "s": "0:00", "e": "2:23", "L": "5:06", "p": "אחרי חצות", "est": false},
+{"t": "Survivor", "a": "Destiny's Child", "id": "d7yecB6Co08", "s": "0:00", "e": "3:34", "L": "4:14", "p": "אחרי חצות", "est": false},
+{"t": "Mr. Vain", "a": "Culture Beat", "id": "jcX02q_J50g", "s": "0:00", "e": "", "L": "5:36", "p": "אחרי חצות", "est": false},
+{"t": "שירו של שפשף", "a": "מאיר בנאי", "id": "9VOHQ_iq-e0", "s": "0:00", "e": "", "L": "3:49", "p": "אחרי חצות", "est": false},
+{"t": "סוכריה", "a": "ניר פרידמן", "id": "kcroAKpj-ic", "s": "0:00", "e": "", "L": "1:57", "p": "אחרי חצות", "est": false}
 ];
 {
 const sec=x=>{if(!x)return null;const [m,s]=String(x).split(':');return (+m)*60+(+s)};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let P=[null,null],ready=0,cur=-1,act=0,fading=false,paused=false,started=false;
-$('list').innerHTML=SONGS.map((x,i)=>`<li data-i="${i}"><span class="n">${i+1}</span><span>${esc(x.t)} <small>· ${esc(x.a)}</small></span><small>${esc(x.s||'0:00')}–${esc(x.e||'סוף')}</small></li>`).join('');
-$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li&&started)jump(+li.dataset.i)});
+function renderList(){const F=Math.max(1,+$('fade').value||6);const [hh,mm]=($('t0').value||'21:00').split(':').map(Number);let c=hh*3600+mm*60,lastP='',html='';
+ SONGS.forEach((x,i)=>{if(x.p!==lastP){lastP=x.p;html+=`<li class="sec">${esc(x.p)}</li>`}
+  const h=Math.floor(c/3600)%24,m=Math.floor(c%3600/60);const clk=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  html+=`<li data-i="${i}"><span class="n">${i+1}</span><span>${esc(x.t)} <small>· ${esc(x.a)}</small></span><small>${clk} · ${esc(x.s||'0:00')}–${esc(x.e||'סוף')}${x.est?' (משוער)':''}</small></li>`;
+  c+=((sec(x.e)??sec(x.L))-(sec(x.s)||0))-F});
+ $('list').innerHTML=html;const tot=c-(hh*3600+mm*60);$('tot').textContent='אורך הסט: '+Math.floor(tot/3600)+' שעות ו-'+Math.round(tot%3600/60)+' דקות';
+ if(cur>=0)show()}
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;if(ready<2){log('עוד רגע, הנגן נטען…');return}if(!started){started=true;paused=false;for(const p of P){p.mute();p.unMute()}}paused=false;jump(+li.dataset.i)});
 const log=m=>{$('log').textContent=m};
 window.onYouTubeIframeAPIReady=()=>{
  for(const k of [0,1])P[k]=new YT.Player('p'+k,{width:320,height:180,playerVars:{playsinline:1,controls:0,rel:0},events:{onReady:()=>{ready++;if(ready===2)log('מוכן ✔')},onError:e=>log('שגיאה בשיר '+(SONGS[cur]?.t||'')+' (קוד '+e.data+')')}});
 };
+renderList();$('fade').oninput=renderList;$('t0').oninput=renderList;
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
 function endOf(i,p){const e=sec(SONGS[i].e);const d=p.getDuration?p.getDuration():0;return e!=null?e:(d||9999)-0.5}
 function load(k,i,play){const x=SONGS[i];P[k].loadVideoById({videoId:x.id,startSeconds:sec(x.s)||0});if(!play){P[k].setVolume(0);setTimeout(()=>{if(!(k===act&&cur===i))P[k].pauseVideo()},1500)}}
-function show(){const x=SONGS[cur];$('nt').textContent=x.t;$('na').textContent=x.a;const n=SONGS[cur+1];$('nx').textContent=n?'הבא: '+n.t+' · '+n.a:'שיר אחרון';document.querySelectorAll('li').forEach((l,i)=>l.classList.toggle('on',i===cur));document.querySelector('li.on')?.scrollIntoView({block:'nearest'})}
+function show(){const x=SONGS[cur];$('nt').textContent=x.t;$('na').textContent=x.a;const n=SONGS[cur+1];$('nx').textContent=n?'הבא: '+n.t+' · '+n.a:'שיר אחרון';document.querySelectorAll('li[data-i]').forEach(l=>l.classList.toggle('on',+l.dataset.i===cur));document.querySelector('li.on')?.scrollIntoView({block:'nearest'})}
 function prep(){const n=cur+1;if(n<SONGS.length)load(1-act,n,false)}
 function jump(i){fading=false;P[1-act].pauseVideo();cur=i;load(act,i,true);P[act].setVolume(100);show();setTimeout(prep,2500)}
 function crossfade(){if(fading)return;const n=cur+1;if(n>=SONGS.length){return}
