@@ -32,7 +32,7 @@ li small{color:var(--mut)}
 </head>
 <body>
 <header><h1>🎉 סט מסיבה</h1><span id="clock" style="color:var(--mut)"></span></header>
-<section class="now"><div class="t" id="nt">לחצי "התחל" כדי להתחיל</div><div class="a" id="na"></div><div class="bar"><i id="pb"></i></div><div class="a" id="nx"></div></section>
+<section class="now"><div class="t" id="nt">לחצי "התחל" כדי להתחיל</div><div class="a" id="na"></div><div class="bar"><i id="pb"></i></div><div class="a" id="nx"></div><div class="a" id="dbg"></div></section>
 <div class="ctl">
 <button class="go" id="start">▶ התחל</button>
 <button id="pause">⏸ השהה</button>
@@ -75,6 +75,8 @@ function crossfade(){if(fading)return;const n=cur+1;if(n>=SONGS.length){return}
 setInterval(()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  if(!started||paused||cur<0)return;const p=P[act];if(!p?.getCurrentTime)return;const t=p.getCurrentTime(),s=sec(SONGS[cur].s)||0,e=endOf(cur,p);
  $('pb').style.width=Math.max(0,Math.min(100,(t-s)/(e-s)*100))+'%';
+ const fm=v=>{v=Math.max(0,v|0);return Math.floor(v/60)+':'+String(v%60).padStart(2,'0')};
+ $('dbg').textContent='בשיר: '+fm(t)+' (מסתיים ב-'+fm(e)+')'+(fading?' · מעבר: '+fm(P[1-act].getCurrentTime())+' עוצמות '+P[act].getVolume()+'/'+P[1-act].getVolume():'');
  const F=Math.max(1,+$('fade').value||6);if(!fading&&t>=e-F)crossfade();},200);
 $('start').onclick=()=>{if(ready<2){log('עוד רגע, הנגן נטען…');return}
  if(!started){started=true;paused=false;for(const p of P){p.mute();p.unMute()}jump(0);return}
