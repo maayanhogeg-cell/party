@@ -145,7 +145,7 @@ const SONGS=[
 {
 const sec=x=>{if(!x)return null;const [m,s]=String(x).split(':');return (+m)*60+(+s)};
 const $=i=>document.getElementById(i);
-const DEF={'חימום':6,'שיא':3,'אחרי חצות':12};
+const DEF={'חימום':10,'שיא':8,'אחרי חצות':14};
 const fadeOf=i=>{const x=SONGS[i];if(!x)return 6;return x.f!=null?x.f:(DEF[x.p]??6)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let P=[null,null];window.__P=()=>P,ready=0,cur=-1,act=0,fading=false,paused=false,started=false;
@@ -171,7 +171,7 @@ function jump(i){clearInterval(window.FT);fading=false;P[0].setVolume(0);P[1].se
 function crossfade(){if(fading)return;const n=cur+1;if(n>=SONGS.length){return}
  fading=true;const F=fadeOf(n)*1000,a=P[act],b=P[1-act],x=SONGS[n];
  b.setVolume(F?0:100);b.playVideo();let el=0,last=Date.now();
- const IN=0.4;
+ const IN=0.65;
  clearInterval(window.FT);const tm=window.FT=setInterval(()=>{const now=Date.now();if(!paused)el+=now-last;last=now;const f=F?Math.min(1,el/F):1;
   const vin=f>=IN?1:Math.sin(f/IN*Math.PI/2);const vout=f<=IN?1:Math.cos((f-IN)/(1-IN)*Math.PI/2);
   a.setVolume(Math.round(100*vout));b.setVolume(Math.round(100*vin));
