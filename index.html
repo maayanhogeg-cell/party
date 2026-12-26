@@ -146,7 +146,7 @@ const SONGS=[
 const sec=x=>{if(!x)return null;const [m,s]=String(x).split(':');return (+m)*60+(+s)};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let P=[null,null],ready=0,cur=-1,act=0,fading=false,paused=false,started=false;
+let P=[null,null];window.__P=()=>P,ready=0,cur=-1,act=0,fading=false,paused=false,started=false;
 function renderList(){const F=Math.max(1,+$('fade').value||6);const [hh,mm]=($('t0').value||'21:00').split(':').map(Number);let c=hh*3600+mm*60,lastP='',html='';
  SONGS.forEach((x,i)=>{if(x.p!==lastP){lastP=x.p;html+=`<li class="sec">${esc(x.p)}</li>`}
   const h=Math.floor(c/3600)%24,m=Math.floor(c%3600/60);const clk=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
@@ -154,24 +154,23 @@ function renderList(){const F=Math.max(1,+$('fade').value||6);const [hh,mm]=($('
   c+=((sec(x.e)??sec(x.L))-(sec(x.s)||0))-F});
  $('list').innerHTML=html;const tot=c-(hh*3600+mm*60);$('tot').textContent='אורך הסט: '+Math.floor(tot/3600)+' שעות ו-'+Math.round(tot%3600/60)+' דקות';
  if(cur>=0)show()}
-$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;if(ready<2){log('עוד רגע, הנגן נטען…');return}if(!started){started=true;paused=false;for(const p of P){p.mute();p.unMute()}}paused=false;jump(+li.dataset.i)});
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;if(ready<2){log('עוד רגע, הנגן נטען…');return}if(!started){started=true;paused=false;if(!/mute=1/.test(location.search))for(const p of P){p.mute();p.unMute()}}paused=false;jump(+li.dataset.i)});
 const log=m=>{$('log').textContent=m};
 window.onYouTubeIframeAPIReady=()=>{
- for(const k of [0,1])P[k]=new YT.Player('p'+k,{width:320,height:180,playerVars:{playsinline:1,controls:0,rel:0},events:{onReady:()=>{ready++;if(ready===2)log('מוכן ✔')},onError:e=>log('שגיאה בשיר '+(SONGS[cur]?.t||'')+' (קוד '+e.data+')')}});
+ for(const k of [0,1])P[k]=new YT.Player('p'+k,{width:320,height:180,playerVars:{playsinline:1,controls:0,rel:0},events:{onReady:ev=>{if(/mute=1/.test(location.search))ev.target.mute();ready++;if(ready===2)log('מוכן ✔')},onError:e=>log('שגיאה בשיר '+(SONGS[cur]?.t||'')+' (קוד '+e.data+')')}});
 };
 renderList();$('fade').oninput=renderList;$('t0').oninput=renderList;
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
 function endOf(i,p){const e=sec(SONGS[i].e);const d=p.getDuration?p.getDuration():0;return e!=null?e:(d||9999)-0.5}
-function load(k,i,play){const x=SONGS[i];P[k].loadVideoById({videoId:x.id,startSeconds:sec(x.s)||0});if(!play){P[k].setVolume(0);setTimeout(()=>{if(!(k===act&&cur===i))P[k].pauseVideo()},1500)}}
+function load(k,i,play){const x=SONGS[i];if(play){P[k].loadVideoById({videoId:x.id,startSeconds:sec(x.s)||0})}else{P[k].setVolume(0);P[k].cueVideoById({videoId:x.id,startSeconds:sec(x.s)||0})}}
 function show(){const x=SONGS[cur];$('nt').textContent=x.t;$('na').textContent=x.a;const n=SONGS[cur+1];$('nx').textContent=n?'הבא: '+n.t+' · '+n.a:'שיר אחרון';document.querySelectorAll('li[data-i]').forEach(l=>l.classList.toggle('on',+l.dataset.i===cur));document.querySelector('li.on')?.scrollIntoView({block:'nearest'})}
 function prep(){const n=cur+1;if(n<SONGS.length)load(1-act,n,false)}
-function jump(i){fading=false;P[1-act].pauseVideo();cur=i;load(act,i,true);P[act].setVolume(100);show();setTimeout(prep,2500)}
+function jump(i){clearInterval(window.FT);fading=false;P[0].setVolume(0);P[1].setVolume(0);P[1-act].pauseVideo();cur=i;load(act,i,true);P[act].setVolume(100);show();setTimeout(prep,2500)}
 function crossfade(){if(fading)return;const n=cur+1;if(n>=SONGS.length){return}
  fading=true;const F=Math.max(1,+$('fade').value||6)*1000,a=P[act],b=P[1-act],x=SONGS[n];
- b.seekTo(sec(x.s)||0,true);b.setVolume(0);b.playVideo();const t0=performance.now();
- const step=()=>{if(paused){requestAnimationFrame(step);return}const f=Math.min(1,(performance.now()-t0)/F);a.setVolume(Math.round(100*(1-f)));b.setVolume(Math.round(100*f));
-  if(f<1)requestAnimationFrame(step);else{a.pauseVideo();act=1-act;cur=n;fading=false;show();setTimeout(prep,1500)}};
- requestAnimationFrame(step)}
+ b.setVolume(0);b.playVideo();let el=0,last=Date.now();
+ clearInterval(window.FT);const tm=window.FT=setInterval(()=>{const now=Date.now();if(!paused)el+=now-last;last=now;const f=Math.min(1,el/F);a.setVolume(Math.round(100*(1-f)));b.setVolume(Math.round(100*f));
+  if(f>=1){clearInterval(tm);a.pauseVideo();act=1-act;cur=n;fading=false;show();setTimeout(prep,1500)}},50)}
 setInterval(()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  if(!started||paused||cur<0)return;const p=P[act];if(!p?.getCurrentTime)return;const t=p.getCurrentTime(),s=sec(SONGS[cur].s)||0,e=endOf(cur,p);
  $('pb').style.width=Math.max(0,Math.min(100,(t-s)/(e-s)*100))+'%';
@@ -179,7 +178,7 @@ setInterval(()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString(
  $('dbg').textContent='בשיר: '+fm(t)+' (מסתיים ב-'+fm(e)+')'+(fading?' · מעבר: '+fm(P[1-act].getCurrentTime())+' עוצמות '+P[act].getVolume()+'/'+P[1-act].getVolume():'');
  const F=Math.max(1,+$('fade').value||6);if(!fading&&t>=e-F)crossfade();},200);
 $('start').onclick=()=>{if(ready<2){log('עוד רגע, הנגן נטען…');return}
- if(!started){started=true;paused=false;for(const p of P){p.mute();p.unMute()}jump(0);return}
+ if(!started){started=true;paused=false;if(!/mute=1/.test(location.search))for(const p of P){p.mute();p.unMute()}jump(0);return}
  if(paused){paused=false;P[act].playVideo();if(fading)P[1-act].playVideo()}};
 $('pause').onclick=()=>{if(!started)return;paused=true;P[0].pauseVideo();P[1].pauseVideo()};
 $('next').onclick=()=>{if(started&&!fading)crossfade()};
