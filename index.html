@@ -58,7 +58,7 @@ $('list').innerHTML=SONGS.map((x,i)=>`<li data-i="${i}"><span class="n">${i+1}</
 $('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li&&started)jump(+li.dataset.i)});
 const log=m=>{$('log').textContent=m};
 window.onYouTubeIframeAPIReady=()=>{
- for(const k of [0,1])P[k]=new YT.Player('p'+k,{width:320,height:180,playerVars:{playsinline:1,controls:0,rel:0},events:{onReady:()=>{ready++;if(ready===2)log('מוכן ✔')},onError:e=>log('שגיאה בשיר '+(SONGS[cur]?.t||'')+' (קוד '+e.data+') – עובר לבא');}});
+ for(const k of [0,1])P[k]=new YT.Player('p'+k,{width:320,height:180,playerVars:{playsinline:1,controls:0,rel:0},events:{onReady:()=>{ready++;if(ready===2)log('מוכן ✔')},onError:e=>log('שגיאה בשיר '+(SONGS[cur]?.t||'')+' (קוד '+e.data+')')}});
 };
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
 function endOf(i,p){const e=sec(SONGS[i].e);const d=p.getDuration?p.getDuration():0;return e!=null?e:(d||9999)-0.5}
