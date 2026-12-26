@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>סט מסיבה – נגן</title>
+<style>
+:root{--bg:#0e0b16;--ink:#f4f1ff;--mut:#a69fc0;--acc:#ff3d7f;--acc2:#36e2d0;--card:#1a1528}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{padding:20px 20px 10px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:28px}
+.now{padding:16px 20px;background:linear-gradient(90deg,#2a1340,#11223a);display:grid;gap:6px}
+.now .t{font-size:30px;font-weight:700}
+.now .a{color:var(--mut)}
+.bar{height:8px;background:#ffffff22;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px;align-items:center}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--card);color:var(--ink)}
+button.go{background:var(--acc);color:#fff;font-size:18px}
+label{color:var(--mut)}
+input[type=number]{font:inherit;width:70px;padding:8px;border-radius:8px;border:1px solid #ffffff33;background:var(--card);color:var(--ink)}
+ol{margin:0;padding:0 20px 40px;list-style:none;display:grid;gap:4px}
+li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--card);cursor:pointer}
+li.on{outline:2px solid var(--acc)}
+li .n{color:var(--mut)}
+li small{color:var(--mut)}
+#players{position:fixed;left:-9999px;top:0;width:320px;height:180px}
+#log{color:var(--mut);font-size:13px;padding:0 20px}
+</style>
+</head>
+<body>
+<header><h1>🎉 סט מסיבה</h1><span id="clock" style="color:var(--mut)"></span></header>
+<section class="now"><div class="t" id="nt">לחצי "התחל" כדי להתחיל</div><div class="a" id="na"></div><div class="bar"><i id="pb"></i></div><div class="a" id="nx"></div></section>
+<div class="ctl">
+<button class="go" id="start">▶ התחל</button>
+<button id="pause">⏸ השהה</button>
+<button id="next">⏭ מעבר עכשיו לשיר הבא</button>
+<label>אורך מעבר (שניות) <input type="number" id="fade" value="6" min="1" max="20"></label>
+</div>
+<div id="log"></div>
+<ol id="list"></ol>
+<div id="players"><div id="p0"></div><div id="p1"></div></div>
+<script>
+// s = start, e = end ("" = until the end of the song). Times as m:ss
+const SONGS=[
+{t:"Don't Speak",a:"No Doubt",id:"CkhmpC5SVmU",s:"0:00",e:"1:30"},
+{t:"All That She Wants",a:"Ace of Base",id:"HZhCoprSJ3E",s:"0:00",e:"1:20"},
+{t:"Return of the Mack",a:"Mark Morrison",id:"sbOk0unnlbw",s:"0:00",e:"2:30"}
+];
+{
+const sec=x=>{if(!x)return null;const [m,s]=String(x).split(':');return (+m)*60+(+s)};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let P=[null,null],ready=0,cur=-1,act=0,fading=false,paused=false,started=false;
+$('list').innerHTML=SONGS.map((x,i)=>`<li data-i="${i}"><span class="n">${i+1}</span><span>${esc(x.t)} <small>· ${esc(x.a)}</small></span><small>${esc(x.s||'0:00')}–${esc(x.e||'סוף')}</small></li>`).join('');
+$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li&&started)jump(+li.dataset.i)});
+const log=m=>{$('log').textContent=m};
+window.onYouTubeIframeAPIReady=()=>{
+ for(const k of [0,1])P[k]=new YT.Player('p'+k,{width:320,height:180,playerVars:{playsinline:1,controls:0,rel:0},events:{onReady:()=>{ready++;if(ready===2)log('מוכן ✔')},onError:e=>log('שגיאה בשיר '+(SONGS[cur]?.t||'')+' (קוד '+e.data+') – עובר לבא');}});
+};
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+function endOf(i,p){const e=sec(SONGS[i].e);const d=p.getDuration?p.getDuration():0;return e!=null?e:(d||9999)-0.5}
+function load(k,i,play){const x=SONGS[i];P[k].loadVideoById({videoId:x.id,startSeconds:sec(x.s)||0});if(!play){P[k].setVolume(0);setTimeout(()=>{if(!(k===act&&cur===i))P[k].pauseVideo()},1500)}}
+function show(){const x=SONGS[cur];$('nt').textContent=x.t;$('na').textContent=x.a;const n=SONGS[cur+1];$('nx').textContent=n?'הבא: '+n.t+' · '+n.a:'שיר אחרון';document.querySelectorAll('li').forEach((l,i)=>l.classList.toggle('on',i===cur));document.querySelector('li.on')?.scrollIntoView({block:'nearest'})}
+function prep(){const n=cur+1;if(n<SONGS.length)load(1-act,n,false)}
+function jump(i){fading=false;P[1-act].pauseVideo();cur=i;load(act,i,true);P[act].setVolume(100);show();setTimeout(prep,2500)}
+function crossfade(){if(fading)return;const n=cur+1;if(n>=SONGS.length){return}
+ fading=true;const F=Math.max(1,+$('fade').value||6)*1000,a=P[act],b=P[1-act],x=SONGS[n];
+ b.seekTo(sec(x.s)||0,true);b.setVolume(0);b.playVideo();const t0=performance.now();
+ const step=()=>{if(paused){requestAnimationFrame(step);return}const f=Math.min(1,(performance.now()-t0)/F);a.setVolume(Math.round(100*(1-f)));b.setVolume(Math.round(100*f));
+  if(f<1)requestAnimationFrame(step);else{a.pauseVideo();act=1-act;cur=n;fading=false;show();setTimeout(prep,1500)}};
+ requestAnimationFrame(step)}
+setInterval(()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+ if(!started||paused||cur<0)return;const p=P[act];if(!p?.getCurrentTime)return;const t=p.getCurrentTime(),s=sec(SONGS[cur].s)||0,e=endOf(cur,p);
+ $('pb').style.width=Math.max(0,Math.min(100,(t-s)/(e-s)*100))+'%';
+ const F=Math.max(1,+$('fade').value||6);if(!fading&&t>=e-F)crossfade();},200);
+$('start').onclick=()=>{if(ready<2){log('עוד רגע, הנגן נטען…');return}
+ if(!started){started=true;paused=false;for(const p of P){p.mute();p.unMute()}jump(0);return}
+ if(paused){paused=false;P[act].playVideo();if(fading)P[1-act].playVideo()}};
+$('pause').onclick=()=>{if(!started)return;paused=true;P[0].pauseVideo();P[1].pauseVideo()};
+$('next').onclick=()=>{if(started&&!fading)crossfade()};
+}
+</script>
+</body>
+</html>
